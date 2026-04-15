@@ -2,6 +2,8 @@
 
 **Niyantra AI** is a premium, data-dense supply chain and global logistics intelligence platform. Designed with an "Institutional Marble & Mahogany" aesthetic, this platform provides high-fidelity, real-time risk analysis and interactive visual workflows for tracking international supply chain events.
 
+https://niyantra-ai.vercel.app/
+
 ## Features
 
 - **Interactive 3D Globe Visualization**: Explore global supply chains with a procedural, high-fidelity Earth model, complete with dense animated trade routes and interactive country nodes.
