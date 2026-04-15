@@ -13,30 +13,30 @@ export const INDUSTRY_CONFIG = {
     id: 'food',
     label: 'Food & Agriculture',
     icon: '🌾',
-    color: '#00FF87',
+    color: '#4A7A4A',
     weights: { weather: 0.50, traffic: 0.30, political: 0.20 },
-    accentColor: 'rgba(0, 255, 135, 0.2)',
-    borderColor: 'rgba(0, 255, 135, 0.3)',
+    accentColor: 'rgba(74, 122, 74, 0.1)',
+    borderColor: '#C8B89A',
     financials: { dailyRevenue: 12500000, marginRisk: 0.15 } // $12.5M daily rev
   },
   electronics: {
     id: 'electronics',
     label: 'Electronics',
     icon: '⚡',
-    color: '#00D4FF',
+    color: '#B89A4A',
     weights: { weather: 0.20, traffic: 0.40, political: 0.40 },
-    accentColor: 'rgba(0, 212, 255, 0.2)',
-    borderColor: 'rgba(0, 212, 255, 0.3)',
+    accentColor: 'rgba(184, 154, 74, 0.1)',
+    borderColor: '#C8B89A',
     financials: { dailyRevenue: 45000000, marginRisk: 0.25 } // $45M daily rev
   },
   pharma: {
     id: 'pharma',
     label: 'Pharmaceuticals',
     icon: '💊',
-    color: '#A855F7',
+    color: '#8A4A3A',
     weights: { weather: 0.20, traffic: 0.30, political: 0.50 },
-    accentColor: 'rgba(168, 85, 247, 0.2)',
-    borderColor: 'rgba(168, 85, 247, 0.3)',
+    accentColor: 'rgba(138, 74, 58, 0.1)',
+    borderColor: '#C8B89A',
     financials: { dailyRevenue: 28000000, marginRisk: 0.40 } // $28M daily rev
   },
 };
@@ -83,10 +83,10 @@ export function calculateRisk(industryId, factors) {
  * @returns {{ level: 'Low'|'Medium'|'High'|'Critical', color: string, bg: string, glow: string }}
  */
 export function getRiskLevel(score) {
-  if (score < 30) return { level: 'Low', color: '#00FF87', bg: 'rgba(0,255,135,0.12)', glow: '0 0 12px rgba(0,255,135,0.5)' };
-  if (score < 55) return { level: 'Moderate', color: '#FFE135', bg: 'rgba(255,225,53,0.12)', glow: '0 0 12px rgba(255,225,53,0.5)' };
-  if (score < 75) return { level: 'High', color: '#FF9500', bg: 'rgba(255,149,0,0.12)', glow: '0 0 12px rgba(255,149,0,0.5)' };
-  return { level: 'Critical', color: '#FF2D7A', bg: 'rgba(255,45,122,0.12)', glow: '0 0 12px rgba(255,45,122,0.6)' };
+  if (score < 40) return { level: 'Low', color: '#4A7A4A', bg: 'rgba(74, 122, 74, 0.1)', glow: 'none' };
+  if (score < 50) return { level: 'Moderate', color: '#C8A87A', bg: 'rgba(200, 168, 122, 0.1)', glow: 'none' };
+  if (score < 60) return { level: 'Elevated', color: '#B89A4A', bg: 'rgba(184, 154, 74, 0.1)', glow: 'none' };
+  return { level: 'Critical', color: '#8A4A3A', bg: 'rgba(138, 74, 58, 0.1)', glow: 'none' };
 }
 
 // ─── Issue Predictions ────────────────────────────────────────────────────────

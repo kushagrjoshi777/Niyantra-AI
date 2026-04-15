@@ -1,53 +1,53 @@
-import { motion, AnimatePresence } from 'framer-motion'
-import { Lightbulb } from 'lucide-react'
+import React from 'react'
 
 const PRIORITY_STYLES = {
-  Urgent: { color: '#FF2D7A', bg: 'rgba(255,45,122,0.15)', border: 'rgba(255,45,122,0.3)' },
-  High:   { color: '#FF9500', bg: 'rgba(255,149,0,0.12)',  border: 'rgba(255,149,0,0.3)' },
-  Medium: { color: '#FFE135', bg: 'rgba(255,225,53,0.10)', border: 'rgba(255,225,53,0.25)' },
-  Low:    { color: '#A855F7', bg: 'rgba(168,85,247,0.10)', border: 'rgba(168,85,247,0.25)' },
-  Info:   { color: '#00FF87', bg: 'rgba(0,255,135,0.10)',  border: 'rgba(0,255,135,0.25)' },
+  Urgent: { color: '#8A4A3A', bg: 'rgba(138, 74, 58, 0.05)', border: 'rgba(138, 74, 58, 0.2)' },
+  High:   { color: '#B89A4A', bg: 'rgba(184, 154, 74, 0.05)',  border: 'rgba(184, 154, 74, 0.2)' },
+  Medium: { color: '#C8A87A', bg: 'rgba(200, 168, 122, 0.05)', border: 'rgba(200, 168, 122, 0.2)' },
+  Low:    { color: '#4A7A4A', bg: 'rgba(74, 122, 74, 0.05)',  border: 'rgba(74, 122, 74, 0.2)' },
+  Info:   { color: '#7A7268', bg: 'rgba(122, 114, 104, 0.05)', border: 'rgba(122, 114, 104, 0.2)' },
 }
 
 export default function RecommendationsPanel({ recommendations }) {
   if (!recommendations || recommendations.length === 0) return null
 
   return (
-    <div className="rounded-2xl p-6 glass-panel">
-      <div className="flex items-center gap-2 mb-5">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'rgba(255,225,53,0.15)', color: '#FFE135' }}>
-          <Lightbulb size={15} />
-        </div>
-        <h2 className="font-display font-semibold text-white text-base">AI Recommendations</h2>
+    <div className="panel-base flex flex-col h-full bg-[#FAF7F0]">
+      <div className="flex items-center justify-between mb-8 pb-4 border-b border-[#E0D8C8]">
+        <h3 className="section-label text-[#1a1a16]">Proactive Mitigation</h3>
+        <span className="section-label text-[8px] opacity-70 italic font-bold">Generated Intelligence</span>
       </div>
 
-      <div className="space-y-3">
-        <AnimatePresence mode="popLayout">
-          {recommendations.map((rec, i) => {
-            const style = PRIORITY_STYLES[rec.priority] || PRIORITY_STYLES.Info
-            return (
-              <motion.div
-                key={rec.text}
-                layout
-                initial={{ opacity: 0, x: 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16 }}
-                transition={{ duration: 0.35, delay: i * 0.07 }}
-                className="flex items-start gap-3 p-3.5 rounded-xl"
-                style={{ background: style.bg, border: `1px solid ${style.border}` }}
-              >
-                <span className="text-lg shrink-0 mt-0.5">{rec.icon}</span>
-                <div className="flex-1">
-                  <p className="text-white/85 text-sm leading-snug">{rec.text}</p>
+
+      <div className="space-y-4 flex-1 overflow-y-auto pr-2 scrollbar-custom">
+        {recommendations.map((rec) => {
+          const style = PRIORITY_STYLES[rec.priority] || PRIORITY_STYLES.Info
+          return (
+            <div
+              key={rec.text}
+              className="group flex flex-col p-4 bg-[#F5F0E8] border border-[#C8B89A] border-l-[3px] transition-all"
+              style={{ borderLeftColor: style.color }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                   <span className="text-xl grayscale group-hover:grayscale-0 transition-all">{rec.icon}</span>
+                   <span className="font-sans text-[8px] tracking-[0.2em] font-bold uppercase" style={{ color: style.color }}>
+                     {rec.priority} PRIORITY
+                   </span>
                 </div>
-                <span className="shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold"
-                  style={{ background: `${style.color}22`, color: style.color, border: `1px solid ${style.color}44` }}>
-                  {rec.priority}
-                </span>
-              </motion.div>
-            )
-          })}
-        </AnimatePresence>
+              </div>
+              <p className="font-sans text-[11px] leading-relaxed text-text-primary uppercase tracking-wide font-medium">
+                {rec.text}
+              </p>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="mt-8 pt-4 border-t border-[#E0D8C8] flex justify-center">
+        <span className="section-label text-[7px] opacity-70 uppercase tracking-[0.3em] font-bold">
+          Niyantra Decision Support Mesh
+        </span>
       </div>
     </div>
   )

@@ -1,125 +1,99 @@
+import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Play, Pause, Zap, Wind, ShieldAlert, Cpu } from 'lucide-react'
+import { Play, Pause, Zap, Wind, ShieldAlert } from 'lucide-react'
 import { SCENARIO_TEMPLATES } from '../lib/riskEngine'
 
 export default function SimulationSandbox({ activeScenario, triggerScenario, clearScenario }) {
   const scenarios = Object.values(SCENARIO_TEMPLATES)
   
   const icons = {
-    STRIKE: <Zap size={16} />,
-    HURRICANE: <Wind size={16} />,
-    CYBER: <ShieldAlert size={16} />
+    STRIKE: <Zap size={14} />,
+    HURRICANE: <Wind size={14} />,
+    CYBER: <ShieldAlert size={14} />
   }
 
   return (
-    <div className="glass-panel p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="panel-base flex flex-col h-full bg-[#FAF7F0]">
+      <div className="flex items-center justify-between mb-8 pb-4 border-b border-[#E0D8C8]">
         <div>
-          <h2 className="text-white font-semibold text-base mb-1 flex items-center gap-2">
-            <Cpu size={16} className="text-cyan" />
-            Niyantra Lab
-          </h2>
-          <p className="text-white/40 text-xs">Run predictive "What-If" disruption scenarios</p>
+          <h3 className="section-label text-[#1a1a16] mb-1">Scenario Sandbox</h3>
+          <span className="section-label text-[8px] opacity-70 italic font-bold">Predictive Vector Modeling</span>
         </div>
         
         {activeScenario && (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="px-3 py-1 rounded-full bg-cyan/10 border border-cyan/30 flex items-center gap-2"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan animate-pulse shadow-[0_0_8px_#00F0FF]" />
-            <span className="text-[10px] font-bold text-cyan uppercase tracking-wider">Simulation Active</span>
-          </motion.div>
+          <div className="flex items-center gap-2 border border-[#B89A4A] px-3 py-1 bg-[#FAF7F0]">
+            <div className="w-1.5 h-1.5 bg-[#B89A4A] animate-pulse" />
+            <span className="section-label text-[#B89A4A] text-[7px]">Active Model</span>
+          </div>
         )}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4 flex-1 overflow-y-auto pr-2 scrollbar-custom">
         {scenarios.map((scenario) => {
           const isActive = activeScenario?.id === scenario.id
           return (
-            <motion.div
+            <div
               key={scenario.id}
-              whileHover={{ x: 4 }}
               onClick={() => isActive ? clearScenario() : triggerScenario(scenario)}
-              className={`p-4 rounded-xl cursor-pointer border transition-all duration-300 group ${
+              className={`p-6 border cursor-pointer transition-all flex flex-col ${
                 isActive 
-                  ? 'bg-cyan/10 border-cyan/40' 
-                  : 'bg-white/[0.03] border-white/5 hover:border-white/10'
+                  ? 'bg-[#FAF7F0] border-[#B89A4A] border-l-[3px]' 
+                  : 'bg-[#F5F0E8] border-[#C8B89A] hover:border-[#1a1a16]'
               }`}
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-4">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
-                    isActive ? 'bg-cyan text-space-900' : 'bg-white/5 text-white/40 group-hover:text-white'
+                  <div className={`w-12 h-12 border flex items-center justify-center transition-colors ${
+                    isActive ? 'border-[#B89A4A] bg-[#FAF7F0] text-[#B89A4A]' : 'border-[#C8B89A] bg-[#F5F0E8] text-text-muted'
                   }`}>
                     {icons[scenario.id]}
                   </div>
                   <div>
-                    <h3 className={`text-sm font-semibold mb-1 ${isActive ? 'text-white' : 'text-white/70'}`}>
+                    <h4 className={`font-sans text-[11px] font-bold tracking-wide uppercase mb-2 ${isActive ? 'text-[#1a1a16]' : 'text-[#7A7268]'}`}>
                       {scenario.label}
-                    </h3>
-                    <p className="text-[11px] text-white/30 leading-relaxed max-w-[180px]">
+                    </h4>
+                    <p className="font-sans text-[9px] text-[#1a1a16] opacity-70 leading-relaxed max-w-[180px] uppercase font-bold">
                       {scenario.description}
                     </p>
                   </div>
                 </div>
                 
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                  isActive ? 'bg-cyan text-space-900' : 'bg-white/5 text-white/30 opacity-0 group-hover:opacity-100'
+                <div className={`w-10 h-10 border flex items-center justify-center transition-all ${
+                  isActive ? 'border-[#1a1a16] bg-[#1a1a16] text-[#FAF7F0]' : 'border-[#C8B89A] text-text-muted hover:bg-[#1a1a16] hover:text-[#FAF7F0] hover:border-[#1a1a16]'
                 }`}>
-                  {isActive ? <Pause size={14} fill="currentColor" /> : <Play size={10} fill="currentColor" className="ml-0.5" />}
+                  {isActive ? <Pause size={14} fill="currentColor" /> : <Play size={12} fill="currentColor" className="ml-1" />}
                 </div>
               </div>
 
-              {isActive && (
-                <motion.div 
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  className="mt-4 pt-4 border-t border-cyan/20 grid grid-cols-3 gap-2"
-                >
-                  {Object.entries(scenario.factors).map(([key, val]) => (
-                    <div key={key} className="text-center">
-                      <div className="text-[9px] uppercase font-bold text-cyan/50 mb-1">{key}</div>
-                      <div className="text-xs font-mono text-white">{val}%</div>
+              <AnimatePresence>
+                {isActive && (
+                  <motion.div 
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="mt-6 pt-6 border-t border-[#B89A4A]/20 grid grid-cols-3 gap-4">
+                      {Object.entries(scenario.factors).map(([key, val]) => (
+                        <div key={key} className="flex flex-col gap-1 items-center">
+                          <span className="section-label text-[7px] text-text-muted">{key}</span>
+                          <span className="metric-number text-lg text-[#1a1a16]">{val}%</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </motion.div>
-              )}
-            </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           )
         })}
       </div>
 
-      <div className="mt-6 p-4 rounded-xl bg-cyan/5 border border-cyan/10">
-        <div className="flex items-center gap-2 mb-2 text-cyan/60">
-          <Info size={14} />
-          <span className="text-[10px] font-bold uppercase tracking-widest">Auto-Recovery</span>
-        </div>
-        <p className="text-[10px] text-white/30 leading-relaxed">
-          Niyantra will re-calibrate to live feeds automatically once the simulation is suspended.
+      <div className="mt-8 pt-4 border-t border-[#E0D8C8]">
+        <p className="section-label text-[7px] text-[#1a1a16] opacity-60 italic leading-relaxed text-center font-bold">
+          "System re-calibrates to real-time telemetry upon suspension."
         </p>
       </div>
     </div>
-  )
-}
-
-function Info({ size, className }) {
-  return (
-    <svg 
-      width={size} 
-      height={size} 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={className}
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 16v-4" />
-      <path d="M12 8h.01" />
-    </svg>
   )
 }

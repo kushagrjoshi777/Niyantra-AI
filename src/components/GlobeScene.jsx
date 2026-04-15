@@ -1,230 +1,268 @@
 import { useRef, useMemo, useEffect } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { Sphere, Line, Points, PointMaterial, Stars, useTexture } from '@react-three/drei'
+import { useFrame, useLoader } from '@react-three/fiber'
+import { Sphere, Line } from '@react-three/drei'
 import * as THREE from 'three'
 
-// Convert Lat/Lon to 3D Vector on Sphere
-function latLongToVector3(lat, lon, radius) {
-  const phi = (90 - lat) * (Math.PI / 180)
+const R = 1.1 // Reduced size
+
+function latLonToVec3(lat, lon, r) {
+  const phi   = (90 - lat) * (Math.PI / 180)
   const theta = (lon + 180) * (Math.PI / 180)
-  const x = -(radius * Math.sin(phi) * Math.cos(theta))
-  const z = (radius * Math.sin(phi) * Math.sin(theta))
-  const y = (radius * Math.cos(phi))
-  return [x, y, z]
+  return new THREE.Vector3(
+    -(r * Math.sin(phi) * Math.cos(theta)),
+     (r * Math.cos(phi)),
+     (r * Math.sin(phi) * Math.sin(theta))
+  )
 }
 
-// Generate random points on a sphere for stylized particles
-function generateSphereParticles(count, radius) {
-  const positions = new Float32Array(count * 3)
-  for (let i = 0; i < count; i++) {
-    const u = Math.random()
-    const v = Math.random()
-    const theta = u * 2.0 * Math.PI
-    const phi = Math.acos(2.0 * v - 1.0)
-    const r = Math.cbrt(Math.random()) * radius
-    const sinPhi = Math.sin(phi)
-    
-    positions[i * 3] = r * sinPhi * Math.cos(theta)
-    positions[i * 3 + 1] = r * sinPhi * Math.sin(theta)
-    positions[i * 3 + 2] = r * Math.cos(phi)
-  }
-  return positions
-}
+/* ── Latitude / longitude hairlines ─────────────────── */
+function GridLines() {
+  const lines = useMemo(() => {
+    const result = []
 
-// Draw bezier curve arcs on the globe that draw based on scroll progress
-function AnimatedArc({ start, end, color, scrollProgress, triggerRange }) {
-  const points = useMemo(() => {
-    const v1 = new THREE.Vector3(...start)
-    const v2 = new THREE.Vector3(...end)
-    const length = v1.length()
-    // Elevate the midpoint based on the distance between nodes; longer arc = higher peak
-    const dist = v1.distanceTo(v2)
-    const midHeight = length + (dist * 0.25)
-    
-    // Lerp vector for midpoint then push it out
-    const mid = v1.clone().lerp(v2, 0.5).normalize().multiplyScalar(midHeight)
-    const curve = new THREE.QuadraticBezierCurve3(v1, mid, v2)
-    return curve.getPoints(50)
-  }, [start, end])
+    // Latitude rings — sparse, every 30°
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const pts = []
+      for (let lon = -180; lon <= 180; lon += 3) {
+        pts.push(latLonToVec3(lat, lon, R + 0.004))
+      }
+      result.push({ pts, opacity: lat === 0 ? 0.25 : 0.12 })
+    }
 
-  // Calculate how much of the line should be visible based on scroll
-  const visible = useMemo(() => {
-    const [startP, endP] = triggerRange
-    if (scrollProgress < startP) return 0
-    if (scrollProgress > endP) return 1
-    return (scrollProgress - startP) / (endP - startP)
-  }, [scrollProgress, triggerRange])
+    // Longitude meridians — very sparse, every 45°
+    for (let lon = -180; lon < 180; lon += 45) {
+      const pts = []
+      for (let lat = -90; lat <= 90; lat += 3) {
+        pts.push(latLonToVec3(lat, lon, R + 0.004))
+      }
+      result.push({ pts, opacity: 0.1 })
+    }
 
-  if (visible === 0) return null
-
-  // Reveal points array based on visible percentage
-  const visiblePoints = Math.max(2, Math.floor(points.length * visible))
-  const renderPoints = points.slice(0, visiblePoints)
+    return result
+  }, [])
 
   return (
-    <Line 
-      points={renderPoints} 
-      color={color} 
-      lineWidth={2.5} 
-      transparent 
-      opacity={0.8} 
+    <group>
+      {lines.map(({ pts, opacity }, i) => (
+        <Line
+          key={i}
+          points={pts}
+          color="#1a1a16"
+          lineWidth={0.4}
+          transparent
+          opacity={opacity}
+        />
+      ))}
+    </group>
+  )
+}
+
+/* ── Trade-route arcs ────────────────────────────────── */
+function Arc({ latA, lonA, latB, lonB, color, opacity = 0.5, speed = 0.4 }) {
+  const lineRef = useRef()
+  const points = useMemo(() => {
+    const v1 = latLonToVec3(latA, lonA, R)
+    const v2 = latLonToVec3(latB, lonB, R)
+    const dist = v1.distanceTo(v2)
+    const mid  = v1.clone().lerp(v2, 0.5).normalize().multiplyScalar(R + dist * 0.28)
+    return new THREE.QuadraticBezierCurve3(v1, mid, v2).getPoints(64)
+  }, [latA, lonA, latB, lonB])
+
+  useFrame((_, delta) => {
+    if (lineRef.current && lineRef.current.material) {
+      lineRef.current.material.dashOffset -= delta * speed
+    }
+  })
+
+  return (
+    <Line
+      ref={lineRef}
+      points={points}
+      color={color}
+      lineWidth={2.5}
+      transparent
+      opacity={opacity}
+      dashed={true}
+      dashSize={0.3}
+      dashScale={1}
+      gapSize={0.2}
     />
   )
 }
 
-function GlobeMarker({ position, color, size = 0.035, intensity = 1.5 }) {
+/* ── City dot ────────────────────────────────────────── */
+function CityDot({ lat, lon, color = '#1a1a16' }) {
+  const pos = useMemo(() => latLonToVec3(lat, lon, R + 0.018), [lat, lon])
   return (
-    <mesh position={position}>
-      <sphereGeometry args={[size, 16, 16]} />
+    <mesh position={pos}>
+      <sphereGeometry args={[0.015, 12, 12]} />
       <meshBasicMaterial color={color} />
-      <pointLight color={color} intensity={intensity} distance={1.5} />
-      {/* Outer glow */}
-      <mesh>
-        <sphereGeometry args={[size * 2, 16, 16]} />
-        <meshBasicMaterial color={color} transparent opacity={0.3} blending={THREE.AdditiveBlending} />
-      </mesh>
     </mesh>
   )
 }
 
-// High-res dark earth map
-const EARTH_TEXTURE_URL = 'https://unpkg.com/three-globe/example/img/earth-dark.jpg'
-const EARTH_BUMP_URL = 'https://unpkg.com/three-globe/example/img/earth-topology.png'
-const EARTH_WATER_URL = 'https://unpkg.com/three-globe/example/img/earth-water.png'
-
-export default function GlobeScene({ scrollProgress }) {
-  const groupRef = useRef()
-  const mouseRef = useRef({ x: 0, y: 0 })
-  const R = 1.78 // approx 0.89 scale from original 2.0
-  const particles = useMemo(() => generateSphereParticles(2000, R * 1.05), [R])
-
-  const [colorMap, bumpMap, specularMap] = useTexture([EARTH_TEXTURE_URL, EARTH_BUMP_URL, EARTH_WATER_URL])
-
-  // Coordinate tracking for deep parallax ignoring pointer-events bounds
-  useEffect(() => {
-    const handleMove = (e) => {
-      mouseRef.current.x = (e.clientX / window.innerWidth) * 2 - 1
-      mouseRef.current.y = -(e.clientY / window.innerHeight) * 2 + 1
+/* ── Thin orbit ring (decorative) ────────────────────── */
+function OrbitRing({ radius, opacity }) {
+  const pts = useMemo(() => {
+    const p = []
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2
+      p.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius))
     }
-    window.addEventListener('mousemove', handleMove)
-    return () => window.removeEventListener('mousemove', handleMove)
+    return p
+  }, [radius])
+
+  return (
+    <Line
+      points={pts}
+      color="#1a1a16"
+      lineWidth={0.5}
+      transparent
+      opacity={opacity}
+    />
+  )
+}
+
+/* ── Globe material — perfect clean map ───────────── */
+function ParchmentMaterial() {
+  const maskImage = useLoader(THREE.ImageLoader, '/textures/earth_water.png')
+
+  const tex = useMemo(() => {
+    // Generate clean canvas texture from real world map
+    const size = 1024
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size / 2
+    const ctx = canvas.getContext('2d')
+    
+    // Draw the image mask
+    ctx.drawImage(maskImage, 0, 0, size, size / 2)
+    
+    const imgData = ctx.getImageData(0, 0, size, size / 2)
+    const data = imgData.data
+
+    // Built-in institutional colors
+    const cWater = [200, 190, 172] // Warm parchment for water
+    const cLand  = [42, 38, 30]    // Solid dark stone for land
+    
+    for (let i = 0; i < data.length; i += 4) {
+      // earth-water.png is typically white (1.0) for water, black (0.0) for land. 
+      const mask = data[i] / 255
+      data[i]     = cWater[0] * mask + cLand[0] * (1 - mask)
+      data[i + 1] = cWater[1] * mask + cLand[1] * (1 - mask)
+      data[i + 2] = cWater[2] * mask + cLand[2] * (1 - mask)
+      data[i + 3] = 255 
+    }
+    ctx.putImageData(imgData, 0, 0)
+
+    // Add very subtle, elegant noise
+    for (let i = 0; i < 15000; i++) {
+      const x = Math.random() * size
+      const y = Math.random() * (size / 2)
+      ctx.fillStyle = `rgba(30,25,20,${Math.random() * 0.04})`
+      ctx.fillRect(x, y, 2, 2)
+    }
+
+    const t = new THREE.CanvasTexture(canvas)
+    t.wrapS = THREE.RepeatWrapping
+    t.needsUpdate = true
+    return t
+  }, [maskImage])
+
+  return (
+    <meshStandardMaterial
+      map={tex}
+      roughness={0.9}
+      metalness={0.08}
+      envMapIntensity={0.5}
+    />
+  )
+}
+
+export default function GlobeScene() {
+  const groupRef   = useRef()
+  const tiltRef    = useRef()
+  const mouseRef   = useRef({ x: 0, y: 0 })
+  const targetRef  = useRef({ x: 0, y: 0 })
+
+  useEffect(() => {
+    const onMove = (e) => {
+      targetRef.current.x =  (e.clientX / window.innerWidth)  * 2 - 1
+      targetRef.current.y = -(e.clientY / window.innerHeight)  * 2 + 1
+    }
+    window.addEventListener('mousemove', onMove)
+    return () => window.removeEventListener('mousemove', onMove)
   }, [])
 
-  // City coordinates mapped to globe
-  const cities = useMemo(() => ({
-    NY:  latLongToVector3(40.71, -74.00, R),
-    LA:  latLongToVector3(34.05, -118.24, R),
-    LON: latLongToVector3(51.50, -0.12, R),
-    TYO: latLongToVector3(35.67, 139.65, R),
-    SG:  latLongToVector3(1.35, 103.81, R),
-    SYD: latLongToVector3(-33.86, 151.20, R),
-    DXB: latLongToVector3(25.20, 55.27, R),
-    BER: latLongToVector3(52.52, 13.40, R),
-    SP:  latLongToVector3(-23.55, -46.63, R),      // Sao Paulo
-    JNB: latLongToVector3(-26.20, 28.04, R),       // Johannesburg
-    MUM: latLongToVector3(19.07, 72.87, R),        // Mumbai
-    SHG: latLongToVector3(31.23, 121.47, R),       // Shanghai
-    SFO: latLongToVector3(37.77, -122.41, R),      // San Francisco
-  }), [R])
+  useFrame((_, delta) => {
+    mouseRef.current.x += (targetRef.current.x - mouseRef.current.x) * 0.04
+    mouseRef.current.y += (targetRef.current.y - mouseRef.current.y) * 0.04
 
-  useFrame((state, delta) => {
     if (groupRef.current) {
-      // Base continuous spin
-      groupRef.current.rotation.y += delta * 0.05
-      
-      // Target rotation from scroll progress
-      const scrollRotY = scrollProgress * Math.PI * 1.5
-      const scrollRotX = scrollProgress * Math.PI * 0.2
-      
-      // Calculate active parallax tilt from direct window mouse coordinates
-      const targetTiltX = -mouseRef.current.y * 0.3
-      const targetTiltY = mouseRef.current.x * 0.4
+      // Increased rotational speed
+      groupRef.current.rotation.y += delta * 0.18
+    }
 
-      // Apply combined smooth rotations
-      groupRef.current.rotation.y += (scrollRotY + targetTiltY - groupRef.current.rotation.y) * 0.05
-      groupRef.current.rotation.x += (scrollRotX + targetTiltX - groupRef.current.rotation.x) * 0.05
+    if (tiltRef.current) {
+      tiltRef.current.rotation.x += (-mouseRef.current.y * 0.15 - tiltRef.current.rotation.x) * 0.06
+      tiltRef.current.rotation.z += ( mouseRef.current.x * 0.08 - tiltRef.current.rotation.z) * 0.06
     }
   })
 
-  // Colors
-  const C_CYAN = "#00F0FF"
-  const C_EMERALD = "#00FF87"
-  const C_SIGNAL = "#FF3366"
-  const C_YELLOW = "#FFD700"
+  // New strict fitting color theme instead of gold
+  const RUST  = '#8A4A3A'
+  const SLATE = '#1a1a16'
+  const PINE  = '#4A7A4A'
 
   return (
-    <>
-      {/* Super dense immersive star field */}
-      <Stars radius={100} depth={50} count={12000} factor={6} saturation={0} fade speed={1} />
-      
-      <group ref={groupRef} rotation={[0.2, -0.8, 0]}>
-        {/* Main Textured Earth */}
-        <Sphere args={[R, 64, 64]}>
-          <meshPhongMaterial 
-            map={colorMap}
-            bumpMap={bumpMap}
-            bumpScale={0.015}
-            specularMap={specularMap}
-            specular={new THREE.Color('grey')}
-            shininess={10}
-          />
+    <group ref={tiltRef} position={[1.6, -0.1, 0]}>
+      <OrbitRing radius={R * 1.18} opacity={0.15} />
+      <OrbitRing radius={R * 1.34} opacity={0.08} />
+
+      <group ref={groupRef}>
+        <Sphere args={[R, 128, 128]}>
+          <ParchmentMaterial />
         </Sphere>
+        <GridLines />
 
-        {/* Atmospheric rim glow layer */}
-        <Sphere args={[R * 1.02, 64, 64]}>
-          <meshBasicMaterial 
-            color="#00F0FF" 
-            transparent 
-            opacity={0.06} 
-            blending={THREE.AdditiveBlending} 
-            side={THREE.BackSide}
-          />
-        </Sphere>
+        <CityDot lat={40.71}  lon={-74.00}  color={SLATE}  /> 
+        <CityDot lat={51.50}  lon={-0.12}   color={SLATE}  /> 
+        <CityDot lat={35.67}  lon={139.65}  color={SLATE}  /> 
+        <CityDot lat={1.35}   lon={103.81}  color={SLATE} /> 
+        <CityDot lat={25.20}  lon={55.27}   color={SLATE} /> 
+        <CityDot lat={31.23}  lon={121.47}  color={SLATE} /> 
+        <CityDot lat={19.07}  lon={72.87}   color={SLATE} /> 
+        <CityDot lat={-33.86} lon={151.20}  color={SLATE} /> {/* Sydney */}
+        <CityDot lat={-23.55} lon={-46.63}  color={SLATE} /> {/* Sao Paulo */}
 
-        {/* Particles cloud around the globe */}
-        <Points positions={particles}>
-          <PointMaterial transparent opacity={0.25} size={0.012} sizeAttenuation={true} color="#00F0FF" />
-        </Points>
-
-        {/* Render all Nodes */}
-        {Object.entries(cities).map(([name, pos], i) => (
-          <GlobeMarker key={name} position={pos} color={i % 3 === 0 ? C_EMERALD : i % 2 === 0 ? C_SIGNAL : C_CYAN} intensity={2.0} />
-        ))}
-
-        {/* Supply Routes layered by scroll progress range */}
+        {/* Heavy Data Flow - Multiplying the paths */}
+        <Arc latA={40.71} lonA={-74.00} latB={51.50}  lonB={-0.12}   color={RUST}  opacity={0.6} />
+        <Arc latA={51.50} lonA={-0.12}  latB={25.20}  lonB={55.27}   color={PINE}  opacity={0.5} />
+        <Arc latA={25.20} lonA={55.27}  latB={35.67}  lonB={139.65}  color={RUST}  opacity={0.6} />
+        <Arc latA={35.67} lonA={139.65} latB={1.35}   lonB={103.81}  color={SLATE} opacity={0.4} speed={0.2} />
+        <Arc latA={1.35}  lonA={103.81} latB={31.23}  lonB={121.47}  color={PINE}  opacity={0.5} speed={0.6} />
+        <Arc latA={31.23} lonA={121.47} latB={40.71}  lonB={-74.00}  color={RUST}  opacity={0.7} speed={0.5} />
         
-        {/* Early visible routes (Fill space but still draw dynamically) */}
-        <AnimatedArc start={cities.LA} end={cities.NY} color={C_YELLOW} scrollProgress={scrollProgress} triggerRange={[0.0, 0.15]} />
-        <AnimatedArc start={cities.LON} end={cities.DXB} color={C_EMERALD} scrollProgress={scrollProgress} triggerRange={[0.0, 0.25]} />
-        <AnimatedArc start={cities.SP} end={cities.NY} color={C_SIGNAL} scrollProgress={scrollProgress} triggerRange={[0.0, 0.3]} />
-        <AnimatedArc start={cities.LON} end={cities.JNB} color={C_CYAN} scrollProgress={scrollProgress} triggerRange={[0.0, 0.2]} />
-        
-        {/* Phase 1 (0.0 - 0.2) */}
-        <AnimatedArc start={cities.NY} end={cities.LON} color={C_CYAN} scrollProgress={scrollProgress} triggerRange={[0.0, 0.2]} />
-        <AnimatedArc start={cities.SFO} end={cities.TYO} color={C_EMERALD} scrollProgress={scrollProgress} triggerRange={[0.0, 0.2]} />
-        
-        {/* Phase 2 (0.2 - 0.45) */}
-        <AnimatedArc start={cities.LON} end={cities.BER} color={C_CYAN} scrollProgress={scrollProgress} triggerRange={[0.2, 0.45]} />
-        <AnimatedArc start={cities.SP} end={cities.JNB} color={C_YELLOW} scrollProgress={scrollProgress} triggerRange={[0.2, 0.45]} />
-        
-        {/* Phase 3 (0.45 - 0.7) */}
-        <AnimatedArc start={cities.DXB} end={cities.MUM} color={C_SIGNAL} scrollProgress={scrollProgress} triggerRange={[0.45, 0.7]} />
-        <AnimatedArc start={cities.MUM} end={cities.SG} color={C_CYAN} scrollProgress={scrollProgress} triggerRange={[0.45, 0.7]} />
-        <AnimatedArc start={cities.SG} end={cities.TYO} color={C_EMERALD} scrollProgress={scrollProgress} triggerRange={[0.45, 0.7]} />
-        <AnimatedArc start={cities.JNB} end={cities.DXB} color={C_EMERALD} scrollProgress={scrollProgress} triggerRange={[0.45, 0.7]} />
-        
-        {/* Phase 4 (0.7 - 0.95) */}
-        <AnimatedArc start={cities.TYO} end={cities.LA} color={C_YELLOW} scrollProgress={scrollProgress} triggerRange={[0.7, 0.95]} />
-        <AnimatedArc start={cities.SG} end={cities.SYD} color={C_SIGNAL} scrollProgress={scrollProgress} triggerRange={[0.7, 0.95]} />
-        <AnimatedArc start={cities.SHG} end={cities.TYO} color={C_CYAN} scrollProgress={scrollProgress} triggerRange={[0.7, 0.95]} />
-        <AnimatedArc start={cities.SYD} end={cities.LA} color={C_EMERALD} scrollProgress={scrollProgress} triggerRange={[0.7, 0.95]} />
-
-        {/* Lights */}
-        <ambientLight intensity={0.4} color="#ffffff" />
-        <directionalLight position={[10, 5, 5]} intensity={2.0} color="#ffffff" />
-        <directionalLight position={[-10, 5, -5]} intensity={0.8} color={C_CYAN} />
-        <directionalLight position={[0, -10, 0]} intensity={0.5} color={C_SIGNAL} />
+        {/* Additional Cross-Global Routes */}
+        <Arc latA={19.07}  lonA={72.87}  latB={51.50}  lonB={-0.12}   color={SLATE} opacity={0.3} speed={0.3} />
+        <Arc latA={40.71}  lonA={-74.00} latB={-23.55} lonB={-46.63}  color={PINE}  opacity={0.5} />
+        <Arc latA={-23.55} lonA={-46.63} latB={51.50}  lonB={-0.12}   color={RUST}  opacity={0.4} speed={0.2} />
+        <Arc latA={35.67}  lonA={139.65} latB={-33.86} lonB={151.20}  color={SLATE} opacity={0.3} />
+        <Arc latA={-33.86} lonA={151.20} latB={1.35}   lonB={103.81}  color={RUST}  opacity={0.6} speed={0.5} />
+        <Arc latA={25.20}  lonA={55.27}  latB={19.07}  lonB={72.87}   color={PINE}  opacity={0.5} />
+        <Arc latA={-23.55} lonA={-46.63} latB={1.35}   lonB={103.81}  color={SLATE} opacity={0.3} speed={0.6} />
       </group>
-    </>
+
+      {/* Institutional Lighting */}
+      <ambientLight intensity={0.6} color="#FAF7F0" />
+      <directionalLight position={[-6, 8, 6]} intensity={1.8} color="#F5EFE0" />
+      <pointLight position={[8, -4, -6]} intensity={0.6} color="#D4CCB8" />
+      {/* Changed rim light color away from Gold to a cooler stone tone */}
+      <spotLight position={[0, 6, -8]} angle={0.35} penumbra={1} intensity={1.5} color="#A8A090" />
+    </group>
   )
 }
+
+
+
+

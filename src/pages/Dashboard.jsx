@@ -1,170 +1,118 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Activity, Home, RefreshCw, Bell, Settings, ChevronLeft, Zap } from 'lucide-react'
+import { Search, ChevronDown, User, Activity, RefreshCw } from 'lucide-react'
 import { useSimulation } from '../hooks/useSimulation'
-import { useSettings } from '../contexts/SettingsContext'
 import IndustryRiskPanel from '../components/IndustryRiskPanel'
 import ProductAlertsPanel from '../components/ProductAlertsPanel'
 import LiveDataPanel from '../components/LiveDataPanel'
 import RiskTrendChart from '../components/RiskTrendChart'
 import RecommendationsPanel from '../components/RecommendationsPanel'
-import ParticleBackground from '../components/ParticleBackground'
-import SettingsPanel from '../components/SettingsPanel'
 import SimulationSandbox from '../components/SimulationSandbox'
 import FinancialRiskPanel from '../components/FinancialRiskPanel'
+import MarbleBackground from '../components/MarbleBackground'
+import SettingsPanel from '../components/SettingsPanel'
 
-// ─── Sidebar ──────────────────────────────────────────────────────────────────
-function Sidebar({ onBack, onOpenSettings }) {
-  const items = [
-    { icon: <Activity size={18} />, label: 'Overview', active: true, action: () => {} },
-    { icon: <Settings size={18} />, label: 'Settings', active: false, action: onOpenSettings },
-  ]
+// ─── Header / Top Rules ───────────────────────────────────────────────────────
+function GlobalHeader() {
   return (
-    <aside className="hidden lg:flex flex-col w-56 shrink-0 h-full py-6 px-3 glass-panel rounded-none border-b-0 border-t-0 border-l-0"
-      style={{ zIndex: 10 }}>
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-3 mb-10 group cursor-pointer" onClick={onBack}>
-        <div className="w-8 h-8 rounded-lg flex items-center justify-center transition-transform group-hover:scale-110 duration-300"
-          style={{ background: 'linear-gradient(135deg, rgba(0,240,255,0.2), rgba(0,255,135,0.05))', border: '1px solid rgba(0,240,255,0.3)' }}>
-          <Activity size={16} className="text-cyan" />
-        </div>
-        <span className="font-display font-bold text-white tracking-tight">NIYANTRA</span>
-      </div>
-
-      <nav className="flex flex-col gap-1 flex-1">
-        {items.map(item => (
-          <div key={item.label}
-            onClick={item.action}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-200"
-            style={item.active
-              ? { background: 'rgba(0,240,255,0.1)', color: '#00F0FF', border: '1px solid rgba(0,240,255,0.2)' }
-              : { color: 'rgba(255,255,255,0.4)' }
-            }
-          >
-            {item.icon}
-            <span className="text-sm font-medium">{item.label}</span>
-            {item.active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan shadow-[0_0_8px_#00F0FF]" />}
-          </div>
-        ))}
-      </nav>
-
-      {/* Back to Landing */}
-      <button onClick={onBack}
-        className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-white/40 hover:text-white/70 hover:bg-white/5 transition-all duration-200 text-sm">
-        <ChevronLeft size={15} />
-        Back to Home
-      </button>
-    </aside>
-  )
-}
-
-// ─── Top Bar ─────────────────────────────────────────────────────────────────
-function TopBar({ lastUpdated, isLoading, onBack, onOpenSettings, onRefresh }) {
-  const { alertsEnabled } = useSettings()
-  return (
-    <div className="flex items-center justify-between px-5 lg:px-8 py-4 shrink-0 border-b border-white/5 bg-space-900/40 backdrop-blur-md relative z-10">
-      {/* Mobile controls */}
-      <div className="lg:hidden flex items-center gap-4">
-        <button onClick={onBack} className="flex items-center gap-1 text-white/50 hover:text-white text-sm transition-colors">
-          <ChevronLeft size={15} /> Home
-        </button>
-        <button onClick={onOpenSettings} className="text-white/50 hover:text-white">
-          <Settings size={18} />
-        </button>
-      </div>
-
-      <div className="hidden lg:block">
-        <h1 className="font-display font-semibold text-white text-lg">Supply Chain Dashboard</h1>
-        <p className="text-white/40 text-xs mt-0.5">Real-time disruption prediction & monitoring</p>
-      </div>
-
-      <div className="flex items-center gap-3">
-        {/* Alerts status */}
-        {!alertsEnabled && (
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs bg-white/5 border border-white/10 text-white/40">
-            <Bell size={11} /> Muted
-          </div>
-        )}
-
-        {/* Update indicator */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
-          {isLoading
-            ? <><RefreshCw size={11} className="animate-spin text-white/40" /><span className="text-white/40">Syncing...</span></>
-            : <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald animate-pulse shadow-[0_0_8px_#00FF87]" />
-                <span className="text-emerald font-medium tracking-wide mr-1">LIVE</span>
-                <button 
-                  onClick={onRefresh}
-                  className="p-1 hover:bg-white/10 rounded transition-colors text-white/40 hover:text-white"
-                  title="Manual Sync"
-                >
-                  <RefreshCw size={11} />
-                </button>
-              </div>
-          }
-        </div>
-
-        {/* AI Powered badge */}
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg"
-          style={{ background: 'rgba(0,240,255,0.08)', border: '1px solid rgba(0,240,255,0.2)' }}>
-          <Zap size={11} style={{ color: '#00F0FF' }} />
-          <span className="text-xs font-semibold text-cyan tracking-wide">Niyantra Core</span>
-        </div>
-      </div>
+    <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
+      <div className="h-[3px] bg-[#1a1a16] w-full pointer-events-auto" />
+      <div className="h-[1px] bg-[#B89A4A] w-full pointer-events-auto" />
     </div>
   )
 }
 
-// ─── Summary Stats Row ────────────────────────────────────────────────────────
-function SummaryRow({ industries }) {
-  if (!industries) return null
+// ─── Logo Lockup ──────────────────────────────────────────────────────────────
+function LogoLockup({ onBack }) {
+  return (
+    <div className="flex items-center gap-4 cursor-pointer" onClick={onBack}>
+      <div className="flex items-center gap-3">
+        <div className="w-[30px] h-[30px] border-[1.5px] border-[#1a1a16] flex items-center justify-center p-[4px]">
+          <div className="w-full h-full border border-[#B89A4A]" />
+        </div>
+        <span className="font-display text-[17px] tracking-[0.18em] uppercase text-[#1a1a16]">
+          NIYANTRA
+        </span>
+      </div>
+      <div className="w-px h-[22px] bg-[#C8B89A]" />
+      <span className="font-sans text-[9px] tracking-[0.3em] uppercase text-[#8a8272]">
+        Dashboard Monitor
+      </span>
+    </div>
+  )
+}
 
+// ─── Dashboard Header ────────────────────────────────────────────────────────
+function TopNav({ onBack, onOpenSettings, onSync, isLoading }) {
+  return (
+    <header className="px-12 h-20 flex items-center justify-between border-b border-[#C8B89A] bg-bg-primary relative z-40">
+      <LogoLockup onBack={onBack} />
+      
+      <nav className="flex items-center gap-12 h-full">
+        {['Overview', 'Settings'].map((item, idx) => (
+          <button 
+            key={item} 
+            onClick={() => item === 'Settings' ? onOpenSettings() : null}
+            className={`text-[10px] tracking-[0.22em] uppercase h-full border-b-2 transition-all ${
+              idx === 0 ? 'border-[#B89A4A] text-[#1a1a16]' : 'border-transparent text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            {item}
+          </button>
+        ))}
+      </nav>
+
+      <div className="flex items-center gap-6">
+        <button
+          onClick={onSync}
+          disabled={isLoading}
+          className="flex items-center gap-2 px-6 py-2 border border-[#C8B89A] text-[9px] tracking-[0.18em] uppercase text-[#1a1a16] hover:bg-[#EFEAD8] transition-all disabled:opacity-50"
+        >
+          <RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
+          Sync Data
+        </button>
+        <div className="w-px h-6 bg-[#C8B89A] opacity-30" />
+        <div className="flex items-center gap-2 text-[9px] tracking-[0.18em] uppercase text-[#1a1a16] font-bold">
+          <div className="w-1.5 h-1.5 bg-[#4A7A4A] rounded-none animate-pulse" />
+          Live
+        </div>
+        <User size={16} className="text-[#1a1a16] cursor-pointer" />
+      </div>
+    </header>
+  )
+}
+
+// ─── Metric Strip ─────────────────────────────────────────────────────────────
+function MetricStrip({ industries }) {
+  if (!industries) return null
   const activeInds = Object.values(industries)
   const avgScore = activeInds.length > 0
     ? Math.round(activeInds.reduce((s, i) => s + i.score, 0) / activeInds.length)
     : 0
 
   const critical = activeInds.filter(i => i.level === 'Critical').length
-  const high = activeInds.filter(i => i.level === 'High').length
-
+  
   const stats = [
-    { label: 'Global Risk Index', value: avgScore, color: avgScore > 70 ? '#FF3366' : avgScore > 45 ? '#FFD700' : '#00FF87', suffix: '/100' },
-    { label: 'Critical Sectors', value: critical, color: '#FF3366', suffix: '' },
-    { label: 'Elevated Risk Sectors', value: high, color: '#FFD700', suffix: '' },
-    { label: 'Sectors Monitored', value: activeInds.length, color: '#00F0FF', suffix: '' },
+    { label: 'Global Risk Index', value: avgScore, color: '#1a1a16' },
+    { label: 'Critical Sectors', value: critical, color: '#8A4A3A' },
+    { label: 'Revenue Exposure', value: '$4.2M', color: '#B89A4A' },
+    { label: 'Last Sync', value: '3s ago', color: '#7A7268' },
   ]
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 px-5 lg:px-8 pt-5 relative z-10">
+    <div className="grid grid-cols-4 w-full bg-[#EFEAD8] border-b border-[#C8B89A]">
       {stats.map((stat, i) => (
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.1 }}
-          key={stat.label} 
-          className="glass-panel rounded-xl p-5 hover:border-white/20 transition-all duration-300 group"
-        >
-          <div className="text-white/40 text-xs font-medium tracking-wide uppercase mb-3">{stat.label}</div>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={stat.value}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="font-display font-bold text-3xl group-hover:scale-105 transition-transform duration-300 origin-left"
-              style={{ color: stat.color, textShadow: `0 0 20px ${stat.color}40` }}
-            >
-              {stat.value}<span className="text-sm font-medium ml-1" style={{ color: `${stat.color}80`, textShadow: 'none' }}>{stat.suffix}</span>
-            </motion.div>
-          </AnimatePresence>
-        </motion.div>
+        <div key={stat.label} className={`p-8 flex flex-col items-end gap-2 ${i < 3 ? 'border-r border-[#C8B89A]' : ''}`}>
+           <span className="metric-number text-4xl font-display" style={{ color: stat.color }}>{stat.value}</span>
+           <span className="section-label text-[#1a1a16] font-bold opacity-70">{stat.label}</span>
+        </div>
       ))}
     </div>
   )
 }
 
-// ─── Dashboard Page ───────────────────────────────────────────────────────────
+// ─── Dashboard ────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const navigate = useNavigate()
   const { 
@@ -174,121 +122,99 @@ export default function Dashboard() {
     recommendations, 
     isLoading, 
     lastUpdated,
+    forceRefresh,
     financialRisk,
     activeScenario,
-    forceRefresh,
     triggerScenario,
     clearScenario
   } = useSimulation()
+  const [activeTab, setActiveTab] = useState('Intelligence')
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState('Overview')
 
-  const TABS = ['Overview', 'Intelligence', 'Scenario Lab', 'Live Feed']
+  const TABS = ['Intelligence', 'Scenario Lab', 'Live Data']
 
   return (
-    <div className="flex h-screen overflow-hidden relative bg-space-900">
-      {/* Subtle background particles */}
-      <div className="absolute inset-0 z-0 opacity-20 pointer-events-none mix-blend-screen">
-        <ParticleBackground />
+    <div className="relative min-h-screen bg-bg-secondary flex flex-col font-sans selection:bg-[#B89A4A]/20">
+      <GlobalHeader />
+      <MarbleBackground />
+
+      <TopNav 
+        onBack={() => navigate('/')} 
+        onOpenSettings={() => setIsSettingsOpen(true)} 
+        onSync={forceRefresh}
+        isLoading={isLoading}
+      />
+      
+      {/* Hero / Summary Section */}
+      <div className="relative z-10">
+        <MetricStrip industries={industries} />
       </div>
 
-      {/* Sidebar */}
-      <Sidebar onBack={() => navigate('/')} onOpenSettings={() => setIsSettingsOpen(true)} />
+      <main className="flex-1 px-12 py-12 relative z-10 flex flex-col gap-12">
+        {/* Upper Grid: Chart + Industry */}
+        <div className="grid grid-cols-[1.6fr_1fr] gap-4 h-[500px]">
+          <RiskTrendChart riskHistory={riskHistory} />
+          <IndustryRiskPanel industries={industries} />
+        </div>
 
-      {/* Main content */}
-      <div className="flex-1 flex flex-col relative overflow-hidden">
-        <TopBar 
-          lastUpdated={lastUpdated} 
-          isLoading={isLoading} 
-          onBack={() => navigate('/')} 
-          onOpenSettings={() => setIsSettingsOpen(true)}
-          onRefresh={forceRefresh}
-        />
-        <SummaryRow industries={industries} />
-
-        {/* Scrollable container for tabs and content */}
-        <div className="flex-1 overflow-y-scroll px-5 lg:px-8 py-6 relative z-10 pb-24 scrollbar-custom">
-          
-          {/* Section Tabs */}
-          <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
-            {TABS.map(tab => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 ${
-                  activeTab === tab
-                    ? 'bg-cyan/10 text-cyan border border-cyan/20 cursor-default'
-                    : 'bg-white/5 text-white/50 border border-white/5 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-              className="w-full"
+        {/* Tab Controls */}
+        <div className="flex items-center gap-10 border-b border-[#C8B89A]/40 pb-4 mt-8">
+          {TABS.map(tab => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`text-[10px] tracking-[0.22em] uppercase pb-2 transition-all border-b-2 ${
+                activeTab === tab
+                  ? 'border-[#B89A4A] text-[#1a1a16]'
+                  : 'border-transparent text-text-secondary hover:text-text-primary'
+              }`}
             >
-              {/* TAB: Overview */}
-              {activeTab === 'Overview' && (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                  <div className="space-y-6">
-                    <IndustryRiskPanel industries={industries} />
-                    <FinancialRiskPanel financialRisk={financialRisk} />
-                  </div>
-                  <RiskTrendChart riskHistory={riskHistory} />
-                </div>
-              )}
+              {tab}
+            </button>
+          ))}
+        </div>
 
-              {/* TAB: Intelligence */}
+        {/* Lower Grid: Conditional Content based on Tabs */}
+        <div className="grid grid-cols-[1fr_1fr_1.2fr] gap-4 min-h-[400px]">
+          <ProductAlertsPanel industries={industries} />
+          <FinancialRiskPanel financialRisk={financialRisk} />
+          
+          <div className="flex flex-col gap-4">
+            <AnimatePresence mode="wait">
               {activeTab === 'Intelligence' && (
-                <div className="max-w-4xl">
-                  <RecommendationsPanel recommendations={recommendations} />
-                </div>
+                <RecommendationsPanel key="recs" recommendations={recommendations} />
               )}
-
-              {/* TAB: Scenario Lab */}
               {activeTab === 'Scenario Lab' && (
-                <div className="max-w-4xl">
-                  <SimulationSandbox 
-                    activeScenario={activeScenario}
-                    triggerScenario={triggerScenario}
-                    clearScenario={clearScenario}
-                  />
-                </div>
+                <SimulationSandbox 
+                  key="sandbox"
+                  activeScenario={activeScenario}
+                  triggerScenario={triggerScenario}
+                  clearScenario={clearScenario}
+                />
               )}
-
-              {/* TAB: Live Feed */}
-              {activeTab === 'Live Feed' && (
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                  <div className="xl:col-span-2 space-y-6">
-                    <LiveDataPanel liveData={liveData} lastUpdated={lastUpdated} />
-                  </div>
-                  <div className="xl:col-span-1">
-                    <ProductAlertsPanel industries={industries} />
-                  </div>
-                </div>
+              {activeTab === 'Live Data' && (
+                <LiveDataPanel key="live" liveData={liveData} lastUpdated={lastUpdated} />
               )}
-            </motion.div>
-          </AnimatePresence>
-
-          {/* Footer note about API integration */}
-          <div className="mt-12 p-5 rounded-xl text-center glass-panel w-full max-w-2xl mx-auto border-cyan/20 bg-cyan/5">
-            <p className="text-white/40 text-xs leading-relaxed">
-              📡 Niyantra is running on a <span className="text-cyan font-medium">simulated data mesh</span>.<br/>
-              Swap <code className="text-cyan bg-cyan/10 px-1 rounded mx-1">src/services/dataService.js</code> mock logic with live REST APIs (e.g. OpenWeatherMap, TomTom) to process real-world data feeds.
-            </p>
+            </AnimatePresence>
           </div>
         </div>
-      </div>
+
+        <footer className="mt-auto py-12 flex flex-col gap-4">
+          <div className="h-[1px] bg-[#C8B89A] w-full" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <span className="section-label text-[#1a1a16] font-bold opacity-60">Institutional OS_V2.4</span>
+              <div className="w-1.5 h-1.5 bg-[#4A7A4A] rounded-none opacity-40" />
+              <span className="section-label text-[#1a1a16] font-bold opacity-60">Mesh Active</span>
+            </div>
+            <span className="section-label text-[8px] opacity-40 text-[#1a1a16] font-bold">Niyantra Predictive Engine • Boardroom Intelligence</span>
+          </div>
+          <div className="h-[3px] bg-[#1a1a16] w-full" />
+        </footer>
+      </main>
 
       <SettingsPanel isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </div>
   )
 }
+

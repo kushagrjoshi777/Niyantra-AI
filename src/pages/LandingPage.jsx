@@ -1,354 +1,219 @@
 import { useRef, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, useScroll, useTransform } from 'framer-motion'
-import { Canvas } from '@react-three/fiber'
-import GlobeScene from '../components/GlobeScene'
-import {
-  Activity, Brain, Globe, Shield, ArrowRight, ChevronRight,
-  TrendingUp, AlertTriangle, CheckCircle, BarChart2, Truck, RefreshCw
-} from 'lucide-react'
+import { ArrowRight, ChevronRight, Activity } from 'lucide-react'
+import MarbleBackground from '../components/MarbleBackground'
 
-// ─── Reusable Fade-in wrapper ─────────────────────────────────────────────────
-function GlassPanel({ children, delay = 0, y = 30, className = '' }) {
+// ─── Logo Lockup ──────────────────────────────────────────────────────────────
+function LogoLockup() {
   return (
-    <motion.div
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={`glass-panel rounded-2xl p-8 relative overflow-hidden ${className}`}
-    >
-      {/* Subtle top edge highlight */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-glass-gradient-highlight opacity-50" />
-      {children}
-    </motion.div>
+    <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
+        <div className="w-[30px] h-[30px] border-[1.5px] border-[#1a1a16] flex items-center justify-center p-[4px]">
+          <div className="w-full h-full border border-[#B89A4A]" />
+        </div>
+        <span className="font-display text-[17px] tracking-[0.18em] uppercase text-[#1a1a16]">
+          NIYANTRA
+        </span>
+      </div>
+      <div className="w-px h-[22px] bg-[#C8B89A]" />
+      <span className="font-sans text-[9px] tracking-[0.3em] uppercase text-[#8a8272]">
+        Global Risk Intelligence
+      </span>
+    </div>
   )
 }
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 function Navbar({ onDashboard }) {
   const { scrollY } = useScroll()
-  const blur = useTransform(scrollY, [0, 100], ['blur(0px)', 'blur(20px)'])
-  const bg = useTransform(scrollY, [0, 100], ['rgba(3,5,16,0)', 'rgba(3,5,16,0.6)'])
-  const border = useTransform(scrollY, [0, 100], ['rgba(255,255,255,0)', 'rgba(255,255,255,0.08)'])
-
+  const bg = useTransform(scrollY, [0, 50], ['rgba(245,240,232,0)', 'rgba(245,240,232,0.95)'])
+  
   return (
     <motion.nav
-      style={{ backdropFilter: blur, backgroundColor: bg, borderBottomColor: border }}
-      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 lg:px-12 py-5 transition-all duration-300 border-b border-transparent"
+      style={{ backgroundColor: bg }}
+      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-12 h-20 transition-all duration-300 border-b border-[#C8B89A]/20"
     >
-      <div className="flex items-center gap-3 group cursor-pointer">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 duration-300" 
-          style={{ background: 'linear-gradient(135deg, rgba(0,240,255,0.2), rgba(0,255,135,0.05))', border: '1px solid rgba(0,240,255,0.3)' }}>
-          <Activity size={18} className="text-cyan" />
-        </div>
-        <span className="font-display font-bold text-white text-xl tracking-tight">NIYANTRA</span>
-      </div>
+      <LogoLockup />
       
       <div className="hidden md:flex items-center gap-10">
-        {['Platform', 'Intelligence', 'Preview'].map(item => (
+        {['Platform'].map(item => (
           <a key={item} href={`#${item.toLowerCase()}`}
-            className="text-sm font-medium text-white/50 hover:text-white transition-colors duration-200">
+            className="text-[10px] tracking-[0.2em] uppercase text-text-secondary hover:text-text-primary transition-colors">
             {item}
           </a>
         ))}
+        <button
+          onClick={onDashboard}
+          className="border border-[#1a1a16] px-6 py-2 text-[10px] tracking-[0.2em] uppercase hover:bg-[#1a1a16] hover:text-[#FAF7F0] transition-all"
+        >
+          Access Platform
+        </button>
       </div>
-      
-      <button
-        onClick={onDashboard}
-        className="glass-button flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white transition-all duration-300 hover:scale-105 hover:shadow-glass-glow group"
-      >
-        <span>Access Platform</span>
-        <ChevronRight size={14} className="text-cyan group-hover:translate-x-1 transition-transform" />
-      </button>
     </motion.nav>
+  )
+}
+
+// ─── Vertical Column Rules ────────────────────────────────────────────────────
+function ColumnRules() {
+  return (
+    <div className="fixed inset-0 pointer-events-none z-0">
+      <div className="absolute left-[33.3%] top-0 bottom-0 w-px bg-[#C8B89A] opacity-25" />
+      <div className="absolute left-[66.6%] top-0 bottom-0 w-px bg-[#C8B89A] opacity-25" />
+    </div>
   )
 }
 
 // ─── Hero Section ─────────────────────────────────────────────────────────────
 function HeroSection({ onDashboard }) {
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 pt-20 z-10 w-full">
-      <div className="max-w-4xl mx-auto flex flex-col items-center">
-        <motion.div
-           initial={{ opacity: 0, scale: 0.9 }}
-           animate={{ opacity: 1, scale: 1 }}
-           transition={{ duration: 1, ease: 'easeOut' }}
-           className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-10"
-           style={{ background: 'rgba(0,240,255,0.08)', border: '1px solid rgba(0,240,255,0.2)' }}
-        >
-          <span className="w-2 h-2 rounded-full bg-cyan animate-pulse" />
-          <span className="text-xs font-semibold text-cyan tracking-[0.2em] uppercase">Global Risk Intelligence</span>
-        </motion.div>
-
-        <motion.h1 
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.1, ease: 'easeOut' }}
-          className="font-display tracking-tight mb-8 leading-[1.1]"
-        >
-          <span className="block text-6xl md:text-8xl lg:text-[10rem] font-black text-white tracking-[0.05em] uppercase mb-6" style={{ textShadow: '0 0 60px rgba(255,255,255,0.15)' }}>
-            NIYANTRA
-          </span>
-          <span className="block text-2xl lg:text-4xl text-white/50 font-light tracking-wide">
-            Anticipate <span className="text-gradient-cyan font-medium">Disruption.</span> Secure your <span className="text-gradient-emerald font-medium">Supply.</span>
-          </span>
-        </motion.h1>
-
-        <motion.p 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.2, ease: 'easeOut' }}
-          className="text-lg md:text-xl text-white/50 max-w-2xl font-light mb-12 leading-relaxed"
-        >
-          Niyantra transforms chaotic global signals — weather, traffic, and geopolitics — into actionable foresight.
-        </motion.p>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.3, ease: 'easeOut' }}
-          className="flex flex-col sm:flex-row items-center gap-5"
-        >
-          <button
-            onClick={onDashboard}
-            className="flex items-center gap-3 px-8 py-4 rounded-xl font-semibold text-space-900 text-base transition-all duration-300 hover:scale-105"
-            style={{ background: 'linear-gradient(135deg, #00F0FF, #00FF87)', boxShadow: '0 0 30px rgba(0,240,255,0.4)' }}
-          >
-            Launch Interactive Dashboard
-            <ArrowRight size={18} />
-          </button>
-          <a
-            href="#platform"
-            className="glass-button flex items-center gap-2 px-8 py-4 rounded-xl font-medium text-white/80 text-base transition-all duration-300 hover:bg-white/5"
-          >
-            Explore Platform
-          </a>
-        </motion.div>
+    <section className="relative min-h-screen flex flex-col items-center justify-center pt-24 pb-12 px-12 z-10 w-full border-b border-[#C8B89A]">
+      {/* 3px/1px Top Rules */}
+      <div className="absolute top-0 left-0 right-0 z-20">
+        <div className="h-[3px] bg-[#1a1a16] w-full" />
+        <div className="h-[1px] bg-[#B89A4A] w-full" />
       </div>
 
-    </section>
-  )
-}
+      <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+        <div className="text-left flex flex-col pointer-events-auto">
+          <div className="mb-8">
+            <span className="section-label text-[#1a1a16] font-bold">Institutional Risk Mesh</span>
+          </div>
+          
+          <h1 className="text-[52px] leading-[1.05] mb-10 text-[#1a1a16] max-w-lg">
+            Anticipate <span className="accent-italic">Disruption.</span> <br />
+            Secure Private Capital Assets with <br />
+            <span className="font-bold underline decoration-[#B89A4A] underline-offset-[12px]">Predictive Foresight.</span>
+          </h1>
 
-// ─── Features/Platform Section ────────────────────────────────────────────────
-const FEATURES = [
-  {
-    icon: <Activity size={24} />,
-    title: 'Live Telemetry',
-    desc: 'Aggregates extreme weather vectors, port congestions, and political sentiment every 4 seconds into a unified operational mesh.',
-    color: '#00F0FF',
-  },
-  {
-    icon: <Brain size={24} />,
-    title: 'Cognitive Scoring',
-    desc: 'Proprietary models weigh localized factors against broad historical baselines, converting noise into distinct 0-100 risk scores.',
-    color: '#00FF87',
-  },
-  {
-    icon: <Shield size={24} />,
-    title: 'Actionable Playbooks',
-    desc: 'When metrics breach thresholds, Niyantra generates precise mitigation strategies — reroute, stockpile, or pause — instantly.',
-    color: '#FF3366',
-  },
-]
+          <p className="font-sans text-[12px] tracking-[0.08em] text-[#1a1a16] opacity-70 leading-relaxed max-w-sm mb-12 font-medium">
+            Niyantra transforms chaotic global signals into authoritative institutional intelligence. 
+            We replace speculation with distinct, cross-referenced metric models.
+          </p>
 
-function PlatformSection() {
-  return (
-    <section id="platform" className="relative min-h-[140vh] py-32 px-6 flex items-center z-10 w-full pointer-events-none">
-      <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-16 items-center pointer-events-auto">
-        <div className="flex flex-col">
-          <GlassPanel className="p-10 lg:p-12">
-            <h2 className="font-display font-medium text-3xl md:text-5xl text-white mb-6 leading-tight">
-              A nervous system for <br />
-              <span className="text-gradient-cyan font-bold block mt-2">global logistics.</span>
-            </h2>
-            <p className="text-white/50 text-lg leading-relaxed max-w-lg mb-8">
-              We replace static reports with a living data environment. Niyantra fuses macro and micro indicators into a single, cohesive situational awareness tool.
-            </p>
-            <div className="flex items-center gap-6">
-              <div className="flex flex-col">
-                <span className="font-display font-bold text-3xl text-white">4s</span>
-                <span className="text-xs text-white/40 uppercase tracking-widest mt-1">Refresh Rate</span>
-              </div>
-              <div className="w-px h-10 bg-white/10" />
-              <div className="flex flex-col">
-                <span className="font-display font-bold text-3xl text-emerald">99%</span>
-                <span className="text-xs text-emerald/60 uppercase tracking-widest mt-1">Fault Accuracy</span>
-              </div>
-            </div>
-          </GlassPanel>
-        </div>
-        
-        <div className="flex flex-col gap-6">
-          {FEATURES.map((f, i) => (
-            <GlassPanel key={f.title} delay={i * 0.15} className="!p-6 flex items-start gap-5 hover:border-white/20 transition-colors">
-              <div className="w-12 h-12 rounded-xl shrink-0 flex items-center justify-center relative overflow-hidden"
-                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }}>
-                {f.icon}
-                <div className="absolute inset-0 opacity-20" style={{ background: `radial-gradient(circle, ${f.color} 0%, transparent 70%)` }} />
-              </div>
-              <div>
-                <h3 className="font-display font-semibold text-lg text-white mb-2">{f.title}</h3>
-                <p className="text-white/50 text-sm leading-relaxed">{f.desc}</p>
-              </div>
-            </GlassPanel>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── Demo Section ─────────────────────────────────────────────────────────────
-function DemoSection({ onDashboard }) {
-  return (
-    <section id="preview" className="relative h-screen py-32 px-6 flex items-center justify-center z-10 w-full pointer-events-none mt-32">
-      <div className="max-w-5xl mx-auto w-full text-center pointer-events-auto mt-auto">
-        <GlassPanel className="p-12 lg:p-20 relative overflow-hidden group">
-          {/* Internal massive glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full pointer-events-none opacity-20 mix-blend-screen transition-opacity group-hover:opacity-40 duration-700"
-            style={{ background: 'radial-gradient(circle, #00F0FF 0%, transparent 60%)' }} />
-            
-          <div className="relative z-10 flex flex-col items-center">
-            <h2 className="font-display font-bold text-4xl md:text-5xl lg:text-6xl text-white mb-6">
-              Stop Reacting. <br />
-              <span className="text-gradient-emerald block mt-2">Start Predicting.</span>
-            </h2>
-            <p className="text-lg text-white/50 max-w-2xl mx-auto mb-12">
-              Step into the control room. Experience the full capabilities of Niyantra’s predictive risk models hooked up to an active simulation mesh.
-            </p>
-            
+          <div className="flex items-center gap-8">
             <button
               onClick={onDashboard}
-              className="group flex items-center gap-4 px-10 py-5 rounded-2xl font-semibold text-space-900 text-lg transition-all duration-500 hover:scale-105 hover:shadow-2xl"
-              style={{ background: 'linear-gradient(135deg, #00F0FF, #00FF87)', boxShadow: '0 0 40px rgba(0,240,255,0.3), inset 0 2px 0 rgba(255,255,255,0.4)' }}
+              className="bg-[#1a1a16] text-[#FAF7F0] px-12 py-5 text-[11px] tracking-[0.2em] uppercase flex items-center gap-3 hover:bg-[#2a2a26] transition-all"
             >
-              Enter the Dashboard
-              <div className="w-8 h-8 rounded-full bg-space-900/10 flex items-center justify-center group-hover:translate-x-2 transition-transform duration-300">
-                <ArrowRight size={18} />
-              </div>
+              Enter Dashboard
+              <ArrowRight size={14} />
             </button>
-          </div>
-        </GlassPanel>
-        
-        <footer className="mt-20 text-center flex flex-col items-center gap-4">
-           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded-lg flex items-center justify-center" 
-              style={{ background: 'linear-gradient(135deg, rgba(0,240,255,0.2), rgba(0,255,135,0.05))', border: '1px solid rgba(0,240,255,0.3)' }}>
-              <Activity size={10} className="text-cyan" />
+            <div className="flex flex-col">
+              <span className="metric-number text-3xl text-[#1a1a16]">4s</span>
+              <span className="section-label text-[9px] font-bold text-[#1a1a16] opacity-40">Refresh Rate</span>
             </div>
-            <span className="font-display font-bold text-white/30 text-sm tracking-widest">NIYANTRA</span>
           </div>
-          <p className="text-white/20 text-xs">A modern UX overhaul • Glassmorphism + Three.js</p>
-        </footer>
+        </div>
+
+        <div className="relative h-[600px] w-full flex items-center justify-center pointer-events-none">
+          {/* Empty column to let the background Institutional Earth shine through */}
+        </div>
+      </div>
+
+      {/* Hero KPI strip */}
+      <div className="absolute bottom-12 right-12 flex gap-12">
+        <div className="flex flex-col items-end">
+          <span className="metric-number text-4xl text-[#1a1a16]">99.8%</span>
+          <span className="section-label text-[#1a1a16] font-bold opacity-40">Fault Accuracy</span>
+        </div>
+        <div className="w-px h-12 bg-[#C8B89A] opacity-40" />
+        <div className="flex flex-col items-end">
+          <span className="metric-number text-4xl text-[#B89A4A]">3.2k</span>
+          <span className="section-label text-[#1a1a16] font-bold opacity-40">Sensors Ingested</span>
+        </div>
       </div>
     </section>
   )
 }
 
-// ─── Workflow / API Section ───────────────────────────────────────────────────
-function WorkflowSection() {
+// ─── Feature Card ─────────────────────────────────────────────────────────────
+function FeatureCard({ title, desc, icon, accentColor }) {
   return (
-    <section className="relative py-32 px-6 flex items-center justify-center z-10 w-full pointer-events-none">
-      <div className="max-w-6xl mx-auto w-full pointer-events-auto">
-        <div className="text-center mb-16">
-          <h2 className="font-display font-bold text-3xl md:text-4xl text-white mb-4">How Niyantra Works</h2>
-          <p className="text-white/50 text-base max-w-2xl mx-auto">Live Data Ingestion &rarr; Cognitive Processing &rarr; Predictive UI</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
-          {/* Connector lines behind cards */}
-          <div className="hidden md:block absolute top-1/2 left-[10%] right-[10%] h-px bg-gradient-to-r from-cyan/0 via-cyan/40 to-emerald/0 -translate-y-1/2 -z-10" />
-
-          {/* Step 1 */}
-          <GlassPanel className="p-8 text-center bg-space-800/80">
-            <div className="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-6" style={{ background: 'rgba(0,240,255,0.1)', border: '1px solid rgba(0,240,255,0.2)', color: '#00F0FF' }}>
-              <RefreshCw size={24} />
-            </div>
-            <h3 className="font-display font-semibold text-white text-xl mb-3">1. Data Ingestion</h3>
-            <p className="text-white/50 text-sm leading-relaxed mb-4">
-              Pulls live vectors from global APIs (OpenWeather, TomTom Traffic, GNews) every few seconds to build a real-time mesh.
-            </p>
-            <div className="text-xs font-mono text-cyan/70 bg-cyan/5 py-1 px-3 rounded-md inline-block">GET /api/v1/telemetry</div>
-          </GlassPanel>
-
-          {/* Step 2 */}
-          <GlassPanel className="p-8 text-center bg-space-800/80" delay={0.2}>
-            <div className="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-6" style={{ background: 'rgba(255,51,102,0.1)', border: '1px solid rgba(255,51,102,0.2)', color: '#FF3366' }}>
-              <Brain size={24} />
-            </div>
-            <h3 className="font-display font-semibold text-white text-xl mb-3">2. Risk Engine AI</h3>
-            <p className="text-white/50 text-sm leading-relaxed mb-4">
-              Scrutinizes overlapping anomalies. E.g., heavy rain + port congestion = critical tier disruption alert for electronics.
-            </p>
-            <div className="text-xs font-mono text-signal/70 bg-signal/5 py-1 px-3 rounded-md inline-block">POST /engine/simulate</div>
-          </GlassPanel>
-
-          {/* Step 3 */}
-          <GlassPanel className="p-8 text-center bg-space-800/80" delay={0.4}>
-            <div className="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-6" style={{ background: 'rgba(0,255,135,0.1)', border: '1px solid rgba(0,255,135,0.2)', color: '#00FF87' }}>
-              <BarChart2 size={24} />
-            </div>
-            <h3 className="font-display font-semibold text-white text-xl mb-3">3. Dashboard</h3>
-            <p className="text-white/50 text-sm leading-relaxed mb-4">
-              Translates scores into visual glassmorphism dashboards. Managers instantly deploy suggested playbooks.
-            </p>
-            <div className="text-xs font-mono text-emerald/70 bg-emerald/5 py-1 px-3 rounded-md inline-block">WSS://niyantra.stream</div>
-          </GlassPanel>
-        </div>
-
-      </div>
-    </section>
+    <div className="panel-base flex flex-col items-start text-left h-full group hover:border-[#1a1a16] transition-all">
+      <div className="w-full h-[3px] mb-8" style={{ backgroundColor: accentColor || '#C8B89A' }} />
+      <div className="text-3xl mb-6 grayscale group-hover:grayscale-0 transition-all">{icon}</div>
+      <h3 className="section-label text-[#1a1a16] font-bold mb-4 uppercase tracking-[0.2em]">{title}</h3>
+      <p className="font-sans text-[11px] tracking-[0.06em] text-[#1a1a16] opacity-60 leading-relaxed font-medium">
+        {desc}
+      </p>
+    </div>
   )
 }
 
-// ─── Scroll-Bound Globe Component wrapper ─────────────────────────────────────
-function ScrollBoundGlobe({ scrollProgress }) {
-  const [scrollY, setScrollY] = useState(0)
+// ─── Main Content Section ─────────────────────────────────────────────────────
+function ContentSection() {
+  return (
+    <section id="platform" className="relative py-32 px-12 z-10 w-full bg-bg-secondary bg-opacity-95">
+      <div className="max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <FeatureCard 
+            title="Ingestion"
+            desc="Every 4 seconds, Niyantra consumes global telemetry — weather, traffic, and political indicators — via premium API tunnels."
+            icon="📡"
+            accentColor="#B89A4A"
+          />
+          <FeatureCard 
+            title="Analysis"
+            desc="Proprietary models weigh localized factors against broad historical baselines, converting ambient noise into definitive risk scores."
+            icon="⚖️"
+            accentColor="#4A7A4A"
+          />
+          <FeatureCard 
+            title="Deployment"
+            desc="Precise, actionable mitigation strategies are generated instantly, allowing for rapid asset reallocation and supply protection."
+            icon="🛡️"
+            accentColor="#8A4A3A"
+          />
+        </div>
 
-  useEffect(() => {
-    return scrollProgress.on('change', (v) => {
-      setScrollY(v)
-    })
-  }, [scrollProgress])
-
-  return <GlobeScene scrollProgress={scrollY} />
+        <div className="mt-40 flex flex-col items-center text-center">
+          <div className="w-px h-20 bg-[#B89A4A] mb-12 opacity-30" />
+          <h2 className="text-[38px] text-[#1a1a16] mb-10 max-w-2xl leading-[1.2]">
+            The Gold Standard in <span className="accent-italic">Supply Intelligence.</span>
+          </h2>
+          <p className="font-sans text-[12px] tracking-[0.1em] text-[#1a1a16] opacity-60 max-w-2xl leading-loose font-medium">
+            In an era of increasing volatility, static reports are no longer sufficient. 
+            Niyantra provides a living data environment designed for the modern boardroom. 
+            Authoritative, reliable, and mathematically sound.
+          </p>
+        </div>
+      </div>
+    </section>
+  )
 }
 
 // ─── Landing Page (composed) ──────────────────────────────────────────────────
 export default function LandingPage() {
   const navigate = useNavigate()
   const go = () => navigate('/dashboard')
-  const { scrollYProgress } = useScroll()
-
-  // Animate the globe background opacity down as we reach the very bottom (optional effect)
-  const bgOpacity = useTransform(scrollYProgress, [0.85, 1], [0.8, 0.4])
 
   return (
-    <div className="relative min-h-[250vh] bg-space-900">
+    <div className="relative min-h-screen bg-transparent overflow-x-hidden">
+      <MarbleBackground />
+      <ColumnRules />
       
-      {/* 3D Background - Fixed */}
-      <motion.div 
-        className="fixed inset-0 z-0 pointer-events-none"
-        style={{ opacity: bgOpacity }}
-      >
-        {/* Deep space radial fade behind globe */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_30%,#030510_75%)] z-10 pointer-events-none mix-blend-multiply" />
-        <Canvas camera={{ position: [0, 0, 5], fov: 45 }}>
-          <ScrollBoundGlobe scrollProgress={scrollYProgress} />
-        </Canvas>
-      </motion.div>
-
-      {/* Foreground Content */}
       <div className="relative z-10 flex flex-col">
         <Navbar onDashboard={go} />
         <HeroSection onDashboard={go} />
-        <PlatformSection />
-        <DemoSection onDashboard={go} />
-        <WorkflowSection />
+        <ContentSection />
+        
+        {/* Footer */}
+        <footer className="relative py-20 px-12 bg-[#1a1a16] text-[#FAF7F0] flex flex-col items-center overflow-hidden">
+          {/* Subtle globe highlight in footer */}
+          <div className="absolute w-[800px] h-[800px] border border-[#B89A4A] opacity-5 -bottom-[400px] rounded-full" />
+          
+          <div className="h-[1px] bg-[#B89A4A] absolute top-0 left-0 right-0 opacity-40" />
+          <div className="flex items-center gap-8 mb-12 z-10">
+             <span className="font-display text-[18px] tracking-[0.4em] uppercase opacity-70">NIYANTRA</span>
+             <div className="w-[1px] h-6 bg-[#B89A4A] opacity-30" />
+             <span className="text-[10px] tracking-[0.3em] uppercase opacity-50 font-bold">Predict. Prevent. Perform.</span>
+          </div>
+          <p className="text-[9px] tracking-[0.2em] uppercase opacity-30 z-10 font-bold mb-10 text-center">© 2026 Niyantra Intelligence Systems. All Rights Reserved. Boardroom Grade Data Solution.</p>
+          <div className="h-[3px] bg-[#1a1a16] w-full mt-4" /> {/* Final thick bar */}
+        </footer>
       </div>
-      
     </div>
   )
 }
+

@@ -2,15 +2,18 @@ import { Routes, Route } from 'react-router-dom'
 import { useEffect } from 'react'
 import LandingPage from './pages/LandingPage'
 import Dashboard from './pages/Dashboard'
-import { fetchLiveData } from "./services/dataService";
+import GlobalBackground from './components/GlobalBackground'
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-dark-900">
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-      </Routes>
+    <div className="min-h-screen bg-bg-primary relative overflow-x-hidden">
+      <GlobalBackground />
+      <div className="relative z-10">
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Routes>
+      </div>
     </div>
   )
 }
